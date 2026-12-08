@@ -201,3 +201,7 @@ export function askDataset(datasetId: string, question: string, history: { quest
     body: JSON.stringify({ question, history: history.slice(-3) }),
   })
 }
+
+export function getDataset(datasetId: string) {
+  return requestJson<Dataset>(`/datasets/${datasetId}`)
+}

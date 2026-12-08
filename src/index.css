@@ -1,7 +1,7 @@
 :root {
   font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
   color: #e7e9ee;
-  background: #121419;
+  background: #0f1115;
   color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -13,8 +13,8 @@
 html { min-width: 320px; scroll-behavior: smooth; }
 body { min-width: 320px; min-height: 100vh; margin: 0; }
 button, input, textarea, select { font: inherit; color: inherit; }
-::selection { color: #121419; background: #8fd9b1; }
-:focus-visible { outline: 2px solid #a99bf0; outline-offset: 2px; }
+::selection { color: #0f1115; background: #5b9dff; }
+:focus-visible { outline: 2px solid #5b9dff; outline-offset: 2px; }
 #root { min-height: 100vh; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }

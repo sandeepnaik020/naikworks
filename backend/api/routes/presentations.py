@@ -26,9 +26,15 @@ def _clean_topic(topic: str) -> str:
     return re.sub(r"\s+", " ", topic).strip()
 
 
+def _deck_title(slides: List[dict]) -> str:
+    """With no topic typed, name the deck after the AI's title slide."""
+    title = re.sub(r"^(introduction|welcome)\s*[—:-]\s*", "", slides[0]["title"], flags=re.IGNORECASE).strip()
+    return title[:200] or "Presentation"
+
+
 @router.post("", response_model=PresentationResult)
 async def create_presentation(
-    topic: str = Form(..., min_length=4, max_length=200),
+    topic: str = Form(default="", max_length=200),
     slide_count: int = Form(default=8, ge=3, le=20),
     style: PresentationStyle = Form(default="editorial"),
     theme: PresentationTheme = Form(default="sage"),
@@ -38,9 +44,9 @@ async def create_presentation(
     db: Session = Depends(get_db),
 ):
     topic = _clean_topic(topic)
-    if len(topic) < 4:
-        raise HTTPException(status_code=422, detail="Enter a presentation topic with at least four characters.")
-    incoming = files or []
+    incoming = [upload for upload in (files or []) if upload.filename]
+    if len(topic) < 4 and not incoming:
+        raise HTTPException(status_code=422, detail="Enter a topic (at least four characters) or upload files to build the deck from.")
     if len(incoming) > settings.max_upload_files:
         raise HTTPException(status_code=413, detail=f"Upload no more than {settings.max_upload_files} reference files.")
     references = []
@@ -48,6 +54,8 @@ async def create_presentation(
         data = await upload.read(settings.max_upload_bytes + 1)
         references.append((upload.filename or "reference-document", data))
     reference_text = await run_in_threadpool(collect_reference_text, references)
+    if not topic and not reference_text.strip():
+        raise HTTPException(status_code=422, detail="No readable text was found in the uploaded files. Add a topic or upload a text-based document.")
 
     slides_task = run_in_threadpool(
         generate_presentation_content,
@@ -58,7 +66,11 @@ async def create_presentation(
         reference_text,
     )
     cover_image = None
-    if include_cover_image:
+    if include_cover_image and not topic:
+        slides = await slides_task
+        topic = _deck_title(slides)
+        cover_image = await run_in_threadpool(generate_presentation_cover, topic)
+    elif include_cover_image:
         # The cover image only needs the topic, so generate it while the slide text
         # is being written: total wait becomes max(text, image) instead of the sum.
         slides, cover_image = await asyncio.gather(
@@ -67,6 +79,7 @@ async def create_presentation(
         )
     else:
         slides = await slides_task
+    topic = topic or _deck_title(slides)
     pptx_bytes = await run_in_threadpool(build_presentation, topic, slides, theme, style, cover_image)
     path = save_generated_file(session_id, ".pptx", pptx_bytes)
     payload = {

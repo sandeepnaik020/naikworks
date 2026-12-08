@@ -76,6 +76,9 @@ def build_presentation(topic: str, slides: List[Dict[str, object]], theme: str, 
         title = str(content["title"])
         bullets = [str(point) for point in content["bullets"]]
         _set_background(slide, palette["background"])
+        notes = str(content.get("notes") or "").strip()
+        if notes:
+            slide.notes_slide.notes_text_frame.text = notes
 
         if index == 0:
             if cover_image:

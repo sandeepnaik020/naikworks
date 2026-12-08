@@ -105,6 +105,31 @@ def test_presentation_generation_and_download(client, workspace_headers, monkeyp
     assert "A clear point" in slide_text
 
 
+def test_presentation_can_be_built_from_files_without_a_topic(client, workspace_headers, monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "storage_dir", tmp_path / "generated")
+    captured = {}
+
+    def fake(topic, slide_count, style, theme, reference_text):
+        captured["topic"], captured["reference"] = topic, reference_text
+        return [{"title": "Introduction — AquaSense Report", "bullets": ["a", "b"]}] + [
+            {"title": f"Slide {i}", "bullets": ["a", "b"]} for i in range(slide_count - 2)
+        ] + [{"title": "Conclusion — Next steps", "bullets": ["a", "b"]}]
+
+    monkeypatch.setattr("backend.api.routes.presentations.generate_presentation_content", fake)
+    response = client.post(
+        "/api/v1/presentations",
+        headers=workspace_headers,
+        data={"slide_count": "3"},
+        files=[("files", ("report.txt", b"AquaSense project report: water use fell 32 percent.", "text/plain"))],
+    )
+    assert response.status_code == 200, response.text
+    assert captured["topic"] == "" and "32 percent" in captured["reference"]
+    assert response.json()["topic"] == "AquaSense Report"
+
+    neither = client.post("/api/v1/presentations", headers=workspace_headers, data={"slide_count": "3"})
+    assert neither.status_code == 422
+
+
 def test_presentation_requires_openai_key_and_valid_slide_count(client, workspace_headers, monkeypatch):
     monkeypatch.setattr(settings, "ai_provider", "groq")
     monkeypatch.setattr(settings, "groq_api_key", "")

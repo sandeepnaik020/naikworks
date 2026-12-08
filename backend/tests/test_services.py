@@ -103,3 +103,15 @@ def test_summary_request_fits_groq_free_tier_budget(monkeypatch):
     ai.generate_summary_content("word " * 100_000, "detailed")
     estimated_tokens = captured["chars"] / 4 + captured["max_tokens"]
     assert estimated_tokens < 8000
+
+
+def test_condense_text_keeps_every_section_heading_and_fits():
+    from backend.services.ai import condense_text
+
+    sections = [f"{i}. Section heading {i}\n" + f"Key fact {i} is important. " + ("Long filler sentence. " * 200) for i in range(1, 11)]
+    text = "\n\n".join(sections)
+    result = condense_text(text, 6000)
+    assert len(result) <= 6000
+    for i in range(1, 11):
+        assert f"Section heading {i}" in result
+        assert f"Key fact {i} is important." in result
