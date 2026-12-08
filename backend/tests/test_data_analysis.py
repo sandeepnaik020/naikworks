@@ -106,3 +106,22 @@ def test_fact_check_flags_invented_numbers_but_accepts_rounding():
     assert ungrounded_numbers("Grocery leads Toys by 756 orders.", allowed) == ["756"]
     assert ungrounded_numbers("Grocery has 60,274 orders; revenue rose from $4.3 million to $6.7 million; rating 2.99; top 5.", allowed) == []
     assert ungrounded_numbers("Total orders were 180,035.", allowed) == []  # column sum
+
+
+def test_fact_check_precision_depends_on_how_number_is_written():
+    from backend.services.data_analysis import ungrounded_numbers
+
+    allowed = [1461359.09, 6698083.1]
+    assert ungrounded_numbers("West peaked at 1,468,359.09.", allowed) == ["1,468,359.09"]  # one wrong digit
+    assert ungrounded_numbers("West peaked at 1,461,359.09, about 1.46 million; total ~6.7 million.", allowed) == []
+    assert ungrounded_numbers("Total was 6.8 million.", allowed) == ["6.8 million"]
+
+
+def test_key_facts_rank_groups_from_all_rows():
+    import pandas as pd
+
+    from backend.services.data_analysis import key_facts
+
+    frame = pd.DataFrame({"month": ["2024-01-01", "2024-01-01", "2024-02-01", "2024-02-01"], "Region": ["North", "South"] * 2, "revenue": [5, 9, 6, 8]})
+    facts = " ".join(key_facts(frame))
+    assert "Region by total revenue, highest first: South (17), North (11)" in facts

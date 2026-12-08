@@ -1,5 +1,11 @@
 # Naikworks
 
+![Data Analyst answering a question over 300,000 rows with a verified answer, chart and table](docs/screenshots/data-analyst-answer.png)
+
+| Studio: summary, PowerPoint and image tools | Data Analyst: upload a dataset and ask anything |
+| --- | --- |
+| ![Studio](docs/screenshots/studio.png) | ![Data Analyst](docs/screenshots/data-analyst.png) |
+
 Naikworks pairs the existing React + TypeScript + Vite interface with a Python + FastAPI backend. It creates AI-powered summaries, editable PowerPoint decks, and Instagram-ready generated images. The backend persists creation history using SQLAlchemy; PostgreSQL is supported, with SQLite as a no-setup local development option.
 
 ## Configure the AI providers
@@ -53,8 +59,8 @@ How it works (multi-agent, no RAG):
 1. **Ingest & profile:** the file is streamed to disk, converted to Parquet with DuckDB, and profiled (types, ranges, top values). 300k rows take under a second.
 2. **Analyst agent** (`GROQ_ANALYST_MODEL`, default `openai/gpt-oss-120b`) sees only the profile, never the full data, and writes one DuckDB SQL query plus a chart spec.
 3. **Sandboxed execution:** the query runs over *every row* in an in-memory DuckDB that can't write, can't read other files, and is limited to one SELECT statement with a 30 s timeout. SQL errors go back to the analyst so it can correct itself.
-4. **Verifier agent** (`GROQ_VERIFIER_MODEL`, default `openai/gpt-oss-20b`) reviews the SQL against the question using whole-result stats, first and last rows, and per-group totals. It can reject the query and trigger a re-plan, and it writes the final answer.
-5. **Fact check (code):** every number in the answer must match a value in the result. Insights with invented numbers are dropped, and unmatched answers are marked “Check this” instead of “Verified”.
+4. **Verifier agent** (`GROQ_VERIFIER_MODEL`, default `openai/gpt-oss-20b`) reviews the SQL against the question using code-computed facts (group rankings, extremes, totals over all rows) plus the first and last rows. It can reject the query and trigger a re-plan, and it writes the final answer.
+5. **Fact check (code):** every number in the answer must match a real value as precisely as it is written (“6.7 million” may be rounded, “1,466,359.09” must match to the cent). The verifier gets one chance to rewrite; otherwise the answer is marked “Check this” instead of “Verified”.
 6. **Charts:** long-format results are pivoted into one series per group, and projections are a server-computed linear trend with calendar-aware dates.
 
 Why not embeddings/RAG? Aggregations (“how many”, “trend”) need all rows, and a vector search only returns a few similar chunks, so its counts would be wrong. Text-to-SQL over a columnar engine is exact and scales.
