@@ -93,10 +93,10 @@ def _is_json_mode_rejection(exc: Exception) -> bool:
     return getattr(exc, "status_code", None) == 400 and "json_validate_failed" in str(exc)
 
 
-def _json_completion(system_prompt: str, user_prompt: str, max_tokens: int = 1800) -> Dict[str, Any]:
+def _json_completion(system_prompt: str, user_prompt: str, max_tokens: int = 1800, model: Optional[str] = None) -> Dict[str, Any]:
     client = get_text_client()
     provider = settings.ai_provider.strip().lower()
-    model = settings.groq_text_model if provider == "groq" else settings.openai_text_model
+    model = model or (settings.groq_text_model if provider == "groq" else settings.openai_text_model)
     request: Dict[str, Any] = dict(
         model=model,
         messages=[
@@ -137,7 +137,7 @@ def _json_completion(system_prompt: str, user_prompt: str, max_tokens: int = 180
         logger.error(
             "AI text request failed: provider=%s model=%s exception=%s status=%s code=%s",
             settings.ai_provider,
-            settings.groq_text_model if settings.ai_provider.strip().lower() == "groq" else settings.openai_text_model,
+            model,
             type(exc).__name__,
             provider_status,
             provider_code,
@@ -155,6 +155,11 @@ def _json_completion(system_prompt: str, user_prompt: str, max_tokens: int = 180
         else:
             detail = "The AI provider could not complete this request. Check the backend log for a safe provider error code, then try again."
         raise HTTPException(status_code=502, detail=detail) from exc
+
+
+def json_completion(system_prompt: str, user_prompt: str, max_tokens: int = 1800, model: Optional[str] = None) -> Dict[str, Any]:
+    """Public wrapper used by other services (e.g. the data analyst agents)."""
+    return _json_completion(system_prompt, user_prompt, max_tokens=max_tokens, model=model)
 
 
 def _string_list(payload: Dict[str, Any], key: str, max_items: int = 8) -> List[str]:

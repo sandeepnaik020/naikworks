@@ -10,7 +10,7 @@ from backend.models import GenerationRecord
 
 
 def save_generated_file(session_id: str, suffix: str, content: bytes) -> Path:
-    if suffix not in {".pptx", ".png"}:
+    if suffix not in {".pptx", ".png", ".csv"}:
         raise ValueError("Unsupported generated file type.")
     directory = settings.absolute_storage_dir / session_id
     directory.mkdir(parents=True, exist_ok=True)

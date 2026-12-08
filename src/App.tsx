@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import DataAnalyst from './DataAnalyst'
 import {
   downloadFile,
   fetchApiHealth,
@@ -58,6 +59,7 @@ function App() {
   const previewUrlRef = useRef<string | null>(null)
   const [uploads, setUploads] = useState<UploadEntry[]>([])
   const [isDragging, setIsDragging] = useState(false)
+  const [view, setView] = useState<'studio' | 'data'>(() => (window.location.hash === '#data' ? 'data' : 'studio'))
   const [notice, setNotice] = useState('')
   const [apiHealth, setApiHealth] = useState<ApiHealth | null>(null)
   const [history, setHistory] = useState<HistoryItem[]>([])
@@ -211,7 +213,7 @@ function App() {
     if (!item.download_url) return
     try {
       const blob = await downloadFile(item.download_url)
-      const extension = item.kind === 'presentation' ? 'pptx' : item.kind === 'image' ? 'png' : 'txt'
+      const extension = item.kind === 'presentation' ? 'pptx' : item.kind === 'image' ? 'png' : item.kind === 'analysis' ? 'csv' : 'txt'
       saveDownload(blob, `naikworks-${item.kind}-${item.id.slice(0, 8)}.${extension}`)
     } catch (error) {
       setNotice(formatError(error))
@@ -231,6 +233,13 @@ function App() {
     <div className="app">
       <header className="topbar">
         <a className="brand" href="#top" aria-label="Naikworks home"><span className="brand-icon" aria-hidden="true">n.</span>naikworks</a>
+        <nav className="tabs" aria-label="Workspace">
+          {(['studio', 'data'] as const).map((tab) => (
+            <button key={tab} type="button" className={view === tab ? 'selected' : ''} aria-pressed={view === tab} onClick={() => { setView(tab); window.history.replaceState(null, '', tab === 'data' ? '#data' : '#studio'); if (tab === 'studio') void refreshHistory() }}>
+              {tab === 'studio' ? 'Studio' : 'Data Analyst'}
+            </button>
+          ))}
+        </nav>
         <div className="status-pills">
           <span className={`status-pill ${textReady ? 'ok' : 'warn'}`}><i />{textReady ? `Text AI · ${apiHealth?.ai_provider}` : apiHealth ? 'Add Groq key' : 'API offline'}</span>
           <span className={`status-pill ${imageReady ? 'ok' : 'warn'}`}><i />{imageReady ? `Images · ${apiHealth?.image_provider ?? 'ready'}` : 'Images off'}</span>
@@ -238,6 +247,8 @@ function App() {
       </header>
 
       <main id="top">
+        <div hidden={view !== 'data'}><DataAnalyst /></div>
+        <div hidden={view !== 'studio'}>
         <section className="hero">
           <h1>Turn documents into <span className="grad">summaries, slides &amp; visuals</span></h1>
           <p>Upload once, then summarize, build an editable PowerPoint, or create an Instagram-ready image — all side by side.</p>
@@ -347,13 +358,14 @@ function App() {
           <div className="history-head"><h2>Recent creations</h2><button className="btn-ghost" type="button" onClick={() => void refreshHistory()}>Refresh ↻</button></div>
           {history.length ? <div className="history-list">{history.map((item) => (
             <article className="history-row" key={item.id}>
-              <span className={`history-type ${item.kind}`}>{item.kind === 'summary' ? 'SUM' : item.kind === 'presentation' ? 'PPT' : 'IMG'}</span>
+              <span className={`history-type ${item.kind}`}>{({ summary: 'SUM', presentation: 'PPT', image: 'IMG', analysis: 'CSV', dataset: 'DATA' } as Record<string, string>)[item.kind] ?? item.kind.slice(0, 4).toUpperCase()}</span>
               <span className="history-title">{item.title}</span>
               <span className="muted">{new Date(item.created_at).toLocaleDateString()}</span>
               {item.has_download && <button className="btn-ghost" type="button" onClick={() => void downloadHistoryItem(item)}>↓</button>}
             </article>
           ))}</div> : <p className="muted">Your summaries, decks and images for this browser will be listed here.</p>}
         </section>
+        </div>
       </main>
 
       <footer className="footer"><span>naikworks</span><span>React · TypeScript · FastAPI</span></footer>

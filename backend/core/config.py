@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 20 * 1024 * 1024
     max_total_text_chars: int = 120_000
     max_upload_files: int = 8
+    # Data analyst: spreadsheets/CSV/JSON can be much larger than documents.
+    data_max_upload_bytes: int = 200 * 1024 * 1024
+    data_query_timeout_seconds: int = 30
+    data_max_result_rows: int = 200_000
+    groq_analyst_model: str = "openai/gpt-oss-120b"
+    groq_verifier_model: str = "openai/gpt-oss-20b"
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
@@ -48,6 +54,14 @@ class Settings(BaseSettings):
         if self.ai_token_budget > 0:
             return self.ai_token_budget
         return 8000 if self.ai_provider.strip().lower() == "groq" else 60000
+
+    @property
+    def analyst_model(self) -> str:
+        return self.groq_analyst_model if self.ai_provider.strip().lower() == "groq" else self.openai_text_model
+
+    @property
+    def verifier_model(self) -> str:
+        return self.groq_verifier_model if self.ai_provider.strip().lower() == "groq" else self.openai_text_model
 
     @property
     def cors_origin_list(self) -> List[str]:

@@ -145,3 +145,83 @@
   .field-row { grid-template-columns: 1fr; }
   .dropzone .btn-ghost { width: 100%; }
 }
+
+/* Tabs */
+.tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+.tabs button { padding: 7px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.tabs button.selected { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px #3a404c; }
+.tabs button:hover { color: var(--text); }
+[hidden] { display: none !important; }
+.history-type.analysis { background: #6cc5f022; color: #6cc5f0; }
+.history-type.dataset { background: #e8d46a22; color: #e8d46a; }
+
+/* Data analyst */
+.analyst { padding-top: 30px; }
+.analyst-intro h1 { margin: 0 0 8px; font-size: clamp(26px, 3.2vw, 40px); letter-spacing: -1px; }
+.analyst-intro p { max-width: 860px; margin: 0 0 20px; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+.analyst-intro strong { color: var(--text); }
+.analyst-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
+.dataset-panel { position: sticky; top: 16px; display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.data-drop { flex-wrap: wrap; }
+.data-drop svg { stroke: #6cc5f0; }
+.dataset-card { display: grid; gap: 10px; }
+.dataset-name { margin: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.dataset-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dataset-stats div { display: grid; padding: 10px; border-radius: 10px; background: var(--surface-2); }
+.dataset-stats strong { font-size: 20px; }
+.dataset-stats span { color: var(--muted); font-size: 12px; }
+.column-list { display: grid; gap: 2px; max-height: 340px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.column-list li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; font-size: 13px; }
+.column-list li:hover { background: var(--surface-2); }
+.column-list i { color: #6cc5f0; font-size: 11px; font-style: normal; font-weight: 800; text-align: center; }
+.column-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.column-list small { color: var(--orange); font-size: 11px; }
+.text-link { justify-self: start; padding: 0; border: 0; background: none; color: #6cc5f0; font-size: 13px; cursor: pointer; }
+
+.qa-panel { display: grid; gap: 14px; min-width: 0; }
+.ask-form { --accent: #6cc5f0; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ask-form textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: 15px; resize: none; }
+.ask-form textarea:focus { border-color: #6cc5f0; outline: none; }
+.ask-form .btn-primary { min-width: 92px; margin: 0; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+.suggestions button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12.5px; text-align: left; cursor: pointer; }
+.suggestions button:hover:not(:disabled) { border-color: #6cc5f0; color: var(--text); }
+.pipeline { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 14px; border: 1px dashed #3a404c; border-radius: 12px; color: var(--muted); font-size: 13px; }
+.pipeline .active { color: #6cc5f0; }
+.pipeline .done { color: var(--green); }
+.qa-empty { min-height: 220px; }
+
+.answer-card { --accent: #6cc5f0; display: grid; gap: 12px; min-width: 0; padding: 18px; border: 1px solid var(--line); border-left: 3px solid #6cc5f0; border-radius: var(--radius); background: var(--surface); }
+.answer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.answer-head h3 { margin: 0; font-size: 16px; line-height: 1.4; }
+.verify-badge { flex: none; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.verify-badge.ok { background: #74d3a022; color: var(--green); }
+.verify-badge.warn { background: #f2a66a22; color: var(--orange); }
+.verify-note { margin: 0; color: var(--orange); font-size: 13px; }
+.answer-text { margin: 0; font-size: 15px; line-height: 1.65; }
+.insights { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: #c9ccd3; font-size: 13.5px; }
+.insights li::marker { color: #6cc5f0; }
+.answer-chart { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #15171d; }
+.chart-box { position: relative; height: 340px; }
+.answer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.answer-actions .muted { margin-right: auto; }
+.table-wrap { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.table-wrap table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.table-wrap th, .table-wrap td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.table-wrap th { position: sticky; top: 0; background: var(--surface-2); color: var(--muted); font-weight: 650; }
+.table-wrap tbody tr:hover { background: #ffffff06; }
+.how summary { color: var(--muted); font-size: 13px; cursor: pointer; }
+.how p { color: var(--muted); font-size: 13px; }
+.how pre { margin: 8px 0; padding: 10px 12px; overflow-x: auto; border-radius: 8px; background: #0f1115; color: #c9e7d6; font-size: 12.5px; white-space: pre-wrap; }
+.how ol { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+
+@media (max-width: 900px) {
+  .analyst-layout { grid-template-columns: minmax(0, 1fr); }
+  .dataset-panel { position: static; }
+  .column-list { max-height: 200px; }
+}
+@media (max-width: 560px) {
+  .tabs { order: 3; width: 100%; }
+  .tabs button { flex: 1; }
+  .chart-box { height: 260px; }
+}

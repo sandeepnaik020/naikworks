@@ -33,5 +33,7 @@ def list_history(
             item["download_url"] = f"/api/v1/presentations/{record.id}/download"
         elif record.kind == "image":
             item["download_url"] = f"/api/v1/images/{record.id}/download"
+        elif record.kind == "analysis":
+            item["download_url"] = f"/api/v1/datasets/answers/{record.id}/download"
         items.append(item)
     return items

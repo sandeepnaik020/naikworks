@@ -34,7 +34,7 @@ export type ImageResponse = {
 
 export type HistoryItem = {
   id: string
-  kind: 'summary' | 'presentation' | 'image'
+  kind: 'summary' | 'presentation' | 'image' | 'analysis' | 'dataset'
   title: string
   created_at: string
   has_download: boolean
@@ -136,4 +136,68 @@ export function saveDownload(blob: Blob, filename: string) {
   link.click()
   link.remove()
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+}
+
+// ---------------------------------------------------------------- data analyst
+
+export type DatasetColumn = {
+  name: string
+  type: string
+  distinct: number | null
+  null_percent: number
+  min: unknown
+  max: unknown
+  top_values?: unknown[]
+}
+
+export type Dataset = {
+  id: string
+  filename: string
+  row_count: number
+  columns: DatasetColumn[]
+  sample_rows: Record<string, unknown>[]
+  suggestions: string[]
+}
+
+export type ChartData = {
+  type: 'bar' | 'line' | 'area' | 'scatter' | 'pie'
+  title: string
+  x_label: string
+  y_label: string
+  note: string
+  labels: unknown[]
+  datasets: { label: string; data: unknown[]; projected?: boolean }[]
+}
+
+export type AnalysisResult = {
+  id: string
+  question: string
+  answer: string
+  insights: string[]
+  verified: boolean
+  verification_note: string
+  sql: string
+  plan: string
+  steps: string[]
+  columns: string[]
+  rows: Record<string, unknown>[]
+  row_count: number
+  truncated: boolean
+  chart: ChartData | null
+  download_url: string
+  created_at: string
+}
+
+export function uploadDataset(file: File) {
+  const form = new FormData()
+  form.set('file', file, file.name)
+  return requestJson<Dataset>('/datasets', { method: 'POST', body: form })
+}
+
+export function askDataset(datasetId: string, question: string, history: { question: string; sql: string }[]) {
+  return requestJson<AnalysisResult>(`/datasets/${datasetId}/ask`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question, history: history.slice(-3) }),
+  })
 }

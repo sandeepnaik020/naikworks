@@ -44,6 +44,23 @@ postgresql+psycopg://USER:PASSWORD@localhost:5432/naikworks
 
 Create the database first and use a database account with only the permissions the app needs. The current schema is created automatically at API startup; production deployments should use versioned Alembic migrations.
 
+## AI Data Analyst (tab: “Data Analyst”)
+
+Upload a large **CSV, TSV, Excel (.xlsx), JSON/JSONL or Parquet** file (up to 200 MB) and ask questions in plain English: *who / how many / what is the trend / project the next 6 months / filter everything related to X / plot a chart*. Every answer comes with a chart (PNG export with a white background, ready for papers and slides), a table, a **CSV of all result rows**, and the exact SQL that produced it.
+
+How it works (multi-agent, no RAG):
+
+1. **Ingest & profile:** the file is streamed to disk, converted to Parquet with DuckDB, and profiled (types, ranges, top values). 300k rows take under a second.
+2. **Analyst agent** (`GROQ_ANALYST_MODEL`, default `openai/gpt-oss-120b`) sees only the profile, never the full data, and writes one DuckDB SQL query plus a chart spec.
+3. **Sandboxed execution:** the query runs over *every row* in an in-memory DuckDB that can't write, can't read other files, and is limited to one SELECT statement with a 30 s timeout. SQL errors go back to the analyst so it can correct itself.
+4. **Verifier agent** (`GROQ_VERIFIER_MODEL`, default `openai/gpt-oss-20b`) reviews the SQL against the question using whole-result stats, first and last rows, and per-group totals. It can reject the query and trigger a re-plan, and it writes the final answer.
+5. **Fact check (code):** every number in the answer must match a value in the result. Insights with invented numbers are dropped, and unmatched answers are marked “Check this” instead of “Verified”.
+6. **Charts:** long-format results are pivoted into one series per group, and projections are a server-computed linear trend with calendar-aware dates.
+
+Why not embeddings/RAG? Aggregations (“how many”, “trend”) need all rows, and a vector search only returns a few similar chunks, so its counts would be wrong. Text-to-SQL over a columnar engine is exact and scales.
+
+Privacy: only column names, a few sample values and result previews are sent to the AI provider; the dataset stays on the server.
+
 ## Performance
 
 - AI cover image and slide text are generated concurrently (wait = slower of the two, not the sum).
@@ -60,6 +77,7 @@ Create the database first and use a database account with only the permissions t
 - `GET /api/v1/presentations/{id}/download` — download the PPTX.
 - `POST /api/v1/images` — generate a minimalist, cinematic, vintage, moody, luxury, Pinterest-inspired, film, or editorial image at 1:1, 4:5, or 9:16.
 - `GET /api/v1/images/{id}/preview` and `/download` — preview or download generated PNG files.
+- `POST /api/v1/datasets` — upload and profile a data file; `POST /api/v1/datasets/{id}/ask` — answer a question (answer, chart, rows, SQL, verification); `GET /api/v1/datasets/answers/{id}/download` — CSV of all result rows.
 - `GET /api/v1/history` — list creations scoped to this browser’s workspace ID.
 
 Files are size-limited, document archives are checked before extraction, and uploads are processed in memory rather than retained. Generated files and history remain on the configured backend/database. Browser workspaces are anonymous and session-scoped, not account authentication. Before public deployment, add user authentication, rate limiting, database migrations, retention controls, HTTPS, and production storage/backup policies.
