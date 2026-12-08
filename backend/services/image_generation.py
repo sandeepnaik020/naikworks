@@ -1,13 +1,21 @@
 import base64
 import io
+import logging
+import random
 from typing import Dict, Tuple
+from urllib.parse import quote
 
+import httpx
 from fastapi import HTTPException
 from PIL import Image, ImageOps
 
 from backend.core.config import settings
 from backend.schemas import AestheticStyle, InstagramRatio
 from backend.services.ai import get_image_client
+
+logger = logging.getLogger(__name__)
+# The free provider stamps a small logo in the bottom strip; trim it before cropping.
+POLLINATIONS_TRIM_BOTTOM = 0.07
 
 STYLE_GUIDANCE: Dict[str, str] = {
     "minimalist": "minimal composition, restrained palette, generous negative space, tactile natural materials",
@@ -25,6 +33,27 @@ RATIO_SETTINGS: Dict[str, Tuple[str, float, int, int]] = {
     "4:5": ("1024x1536", 4 / 5, 1080, 1350),
     "9:16": ("1024x1536", 9 / 16, 1080, 1920),
 }
+
+
+def _pollinations_image(prompt: str, width: int, height: int) -> bytes:
+    url = f"{settings.pollinations_base_url.rstrip('/')}/{quote(prompt[:1500], safe='')}"
+    params = {"width": width, "height": height, "nologo": "true", "seed": random.randint(1, 10_000_000)}
+    try:
+        response = httpx.get(url, params=params, timeout=120.0, follow_redirects=True)
+        response.raise_for_status()
+        if not response.headers.get("content-type", "").startswith("image/"):
+            raise ValueError("The image provider did not return an image.")
+        return response.content
+    except Exception as exc:
+        logger.error("Pollinations image request failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="The free image service is busy or unavailable. Wait a few seconds and try again.") from exc
+
+
+def _generate(prompt: str, openai_size: str, width: int, height: int) -> Tuple[bytes, float]:
+    """Return (image bytes, fraction of height to trim from the bottom)."""
+    if settings.resolved_image_provider == "pollinations":
+        return _pollinations_image(prompt, width, height), POLLINATIONS_TRIM_BOTTOM
+    return _image_response(prompt, openai_size), 0.0
 
 
 def _image_response(prompt: str, size: str) -> bytes:
@@ -46,9 +75,11 @@ def _image_response(prompt: str, size: str) -> bytes:
         raise HTTPException(status_code=502, detail="The image provider could not complete this request. Try a different prompt or retry shortly.") from exc
 
 
-def _crop_to_ratio(image_bytes: bytes, ratio: float, width: int, height: int) -> bytes:
+def _crop_to_ratio(image_bytes: bytes, ratio: float, width: int, height: int, trim_bottom: float = 0.0) -> bytes:
     try:
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        if trim_bottom:
+            image = image.crop((0, 0, image.width, int(image.height * (1 - trim_bottom))))
         source_width, source_height = image.size
         source_ratio = source_width / source_height
         if source_ratio > ratio:
@@ -75,8 +106,8 @@ def generate_social_image(prompt: str, style: AestheticStyle, aspect_ratio: Inst
         f"Subject and scene: {prompt.strip()}. Compose for a {aspect_ratio} portrait/square crop. "
         "No words, lettering, logos, watermarks, borders, or user-interface elements."
     )
-    generated = _image_response(full_prompt, size)
-    return _crop_to_ratio(generated, ratio, width, height)
+    generated, trim = _generate(full_prompt, size, width, int(height * (1 + POLLINATIONS_TRIM_BOTTOM)))
+    return _crop_to_ratio(generated, ratio, width, height, trim)
 
 
 def generate_presentation_cover(prompt: str) -> bytes:
@@ -86,5 +117,5 @@ def generate_presentation_cover(prompt: str) -> bytes:
         "art-directed color palette, with uncluttered negative space toward the left for slide text. "
         "No words, lettering, logos, watermarks, borders, or user-interface elements."
     )
-    generated = _image_response(full_prompt, "1536x1024")
-    return _crop_to_ratio(generated, 16 / 9, 1600, 900)
+    generated, trim = _generate(full_prompt, "1536x1024", 1600, int(900 * (1 + POLLINATIONS_TRIM_BOTTOM)))
+    return _crop_to_ratio(generated, 16 / 9, 1600, 900, trim)

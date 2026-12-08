@@ -149,6 +149,7 @@ def test_image_generation_preview_download_and_history(client, workspace_headers
 
 def test_image_validation_and_missing_provider(client, workspace_headers, monkeypatch):
     monkeypatch.setattr(settings, "openai_api_key", "")
+    monkeypatch.setattr(settings, "image_provider", "openai")
     invalid = client.post("/api/v1/images", headers=workspace_headers, json={"prompt": "short", "style": "editorial", "aspect_ratio": "2:3"})
     assert invalid.status_code == 422
     missing_key = client.post("/api/v1/images", headers=workspace_headers, json={"prompt": "A warm editorial still life of flowers", "style": "editorial", "aspect_ratio": "4:5"})

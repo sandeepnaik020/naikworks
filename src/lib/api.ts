@@ -47,6 +47,7 @@ export type ApiHealth = {
   ai_provider: string
   text_ai_configured: boolean
   image_ai_configured: boolean
+  image_provider?: string
 }
 
 function sessionId() {

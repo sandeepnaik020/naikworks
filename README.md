@@ -6,7 +6,9 @@ Naikworks pairs the existing React + TypeScript + Vite interface with a Python +
 
 The workspace already has a local `.env` template. For **summaries and presentation writing**, create a Groq account, create an API key at [console.groq.com/keys](https://console.groq.com/keys), and paste it into `GROQ_API_KEY` in that local file. Groq offers a rate-limited free developer tier, but it still requires your own account/key and is subject to provider quotas and terms. `AI_PROVIDER=groq` and `GROQ_TEXT_MODEL=openai/gpt-oss-20b` are the defaults; the model can be changed to one enabled for your account. Alternatively set `AI_PROVIDER=openai`, `OPENAI_API_KEY`, and `OPENAI_TEXT_MODEL`.
 
-For **image generation and optional AI presentation cover art**, this project currently uses OpenAI’s image API, which requires a separate `OPENAI_API_KEY` and may incur charges. A free Groq text key does not enable image generation. No supported hosted LLM or image provider can be used anonymously without credentials; keys are never sent to the browser. Without a key, generation endpoints return a clear configuration error rather than a fake result.
+For **image generation and optional AI presentation cover art**, Naikworks uses OpenAI's image API when `OPENAI_API_KEY` is set (may incur charges). Without it, `IMAGE_PROVIDER=auto` falls back to the free, no-key [Pollinations](https://pollinations.ai) service, so image prompts are sent to that third party. Keys are never sent to the browser.
+
+Long documents are fitted to the provider's per-request token limit (`AI_TOKEN_BUDGET`, auto = 8,000 for Groq's free tier) by sampling excerpts from the start, middle, and end, so large PDFs still summarize instead of failing.
 
 After saving `.env`, restart the API process so the new key and provider settings load. Do not send API keys in chat or commit `.env`.
 
@@ -41,6 +43,14 @@ postgresql+psycopg://USER:PASSWORD@localhost:5432/naikworks
 ```
 
 Create the database first and use a database account with only the permissions the app needs. The current schema is created automatically at API startup; production deployments should use versioned Alembic migrations.
+
+## Performance
+
+- AI cover image and slide text are generated concurrently (wait = slower of the two, not the sum).
+- Uploaded files are extracted in parallel worker threads.
+- PDF extraction stops once the AI's text budget is reached.
+- AI clients are cached so HTTP connections are reused across requests.
+- AI calls use JSON mode with one automatic retry on malformed output.
 
 ## Features and API
 

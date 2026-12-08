@@ -74,3 +74,32 @@ def test_crop_image_to_instagram_size():
     Image.new("RGB", (700, 1100), color=(150, 100, 80)).save(source, format="PNG")
     cropped = Image.open(BytesIO(_crop_to_ratio(source.getvalue(), 4 / 5, 1080, 1350)))
     assert cropped.size == (1080, 1350)
+
+
+def test_fit_text_keeps_start_middle_and_end_within_budget():
+    from backend.services.ai import fit_text
+
+    text = "START " + ("filler " * 5000) + "MIDDLE " + ("filler " * 5000) + "END"
+    result = fit_text(text, 3000)
+    assert len(result) <= 3000
+    assert result.startswith("START")
+    assert result.endswith("END")
+    assert fit_text("short text", 3000) == "short text"
+
+
+def test_summary_request_fits_groq_free_tier_budget(monkeypatch):
+    from backend.services import ai
+
+    monkeypatch.setattr(ai.settings, "ai_provider", "groq")
+    monkeypatch.setattr(ai.settings, "ai_token_budget", 0)
+    captured = {}
+
+    def fake_completion(system_prompt, user_prompt, max_tokens=1800):
+        captured["chars"] = len(system_prompt) + len(user_prompt)
+        captured["max_tokens"] = max_tokens
+        return {"summary": "ok", "headings": [], "key_takeaways": [], "bullet_points": []}
+
+    monkeypatch.setattr(ai, "_json_completion", fake_completion)
+    ai.generate_summary_content("word " * 100_000, "detailed")
+    estimated_tokens = captured["chars"] / 4 + captured["max_tokens"]
+    assert estimated_tokens < 8000

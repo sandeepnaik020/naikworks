@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_text_model: str = "gpt-4o-mini"
     openai_image_model: str = "gpt-image-1"
+    # "auto" uses OpenAI when OPENAI_API_KEY is set, otherwise the free Pollinations service.
+    image_provider: str = "auto"
+    pollinations_base_url: str = "https://image.pollinations.ai/prompt"
+    # Max tokens (prompt + response) per AI request. 0 = auto: 8000 for Groq's free tier.
+    ai_token_budget: int = 0
     storage_dir: Path = Path("backend/storage")
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     max_upload_bytes: int = 20 * 1024 * 1024
@@ -30,6 +35,19 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @property
+    def resolved_image_provider(self) -> str:
+        provider = self.image_provider.strip().lower()
+        if provider == "auto":
+            return "openai" if self.openai_api_key else "pollinations"
+        return provider
+
+    @property
+    def resolved_token_budget(self) -> int:
+        if self.ai_token_budget > 0:
+            return self.ai_token_budget
+        return 8000 if self.ai_provider.strip().lower() == "groq" else 60000
 
     @property
     def cors_origin_list(self) -> List[str]:
