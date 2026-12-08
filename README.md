@@ -1,6 +1,8 @@
 # Naikworks
 
-![Data Analyst answering a question over 300,000 rows with a verified answer, chart and table](docs/screenshots/data-analyst-answer.png)
+![Data Analyst demo on a synthetic 300,000-row sales dataset with a verified answer, chart and table](docs/screenshots/data-analyst-answer.png)
+
+*Demo using a **synthetic** 300,000-row sales dataset (randomly generated for testing; not real business data).*
 
 | Studio: summary, PowerPoint and image tools | Data Analyst: upload a dataset and ask anything |
 | --- | --- |
