@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: naikworks
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: AI_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false   # entered in the Render dashboard, never committed
+      - key: IMAGE_PROVIDER
+        value: auto
+      - key: OPENAI_API_KEY
+        sync: false

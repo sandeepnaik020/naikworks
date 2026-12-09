@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from backend.api.router import api_router
 from backend.core.config import PROJECT_ROOT, settings
@@ -32,6 +33,13 @@ app.add_middleware(
 app.include_router(api_router)
 
 
-@app.get("/")
-def root():
-    return {"service": "Naikworks API", "docs": "/docs", "api": "/api/v1"}
+FRONTEND_DIST = PROJECT_ROOT / "dist"
+
+if (FRONTEND_DIST / "index.html").is_file():
+    # Production: serve the built React app from the same origin as the API.
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
+else:
+
+    @app.get("/")
+    def root():
+        return {"service": "Naikworks API", "docs": "/docs", "api": "/api/v1"}
